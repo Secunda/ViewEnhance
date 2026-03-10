@@ -1,26 +1,30 @@
 // The module 'vscode' contains the VS Code extensibility API
 // Import the module and reference it with the alias vscode in your code below
 import * as vscode from 'vscode';
+import { tabColorSettings } from './commands/tabColorSettings';
+import { selectTabColorFromPalette } from './commands/selectTabColorFromPalette';
+import { TabColorService } from './services/tabColorService';
+import { TabColorDecorationProvider } from './providers/tabColorDecorationProvider';
 
 // This method is called when your extension is activated
 // Your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
+  const tabColorService = new TabColorService(context.globalState);
+  const decorationProvider = new TabColorDecorationProvider(tabColorService);
 
-	// Use the console to output diagnostic information (console.log) and errors (console.error)
-	// This line of code will only be executed once when your extension is activated
-	console.log('Congratulations, your extension "viewenhance" is now active!');
+  // React to any color change
+  tabColorService.onDidChangeColor(({ uri, color }) => {
+    vscode.window.showInformationMessage(
+      `[ViewEnhance] ${uri.fsPath} → ${color ?? 'cleared'}`,
+    );
+  });
 
-	// The command has been defined in the package.json file
-	// Now provide the implementation of the command with registerCommand
-	// The commandId parameter must match the command field in package.json
-	const disposable = vscode.commands.registerCommand('viewenhance.helloWorld', () => {
-		// The code you place here will be executed every time your command is executed
-		// Display a message box to the user
-		vscode.window.showInformationMessage('Hello World from ViewEnhance!');
-	});
-
-	context.subscriptions.push(disposable);
+  context.subscriptions.push(
+    tabColorService,
+    vscode.window.registerFileDecorationProvider(decorationProvider),
+    tabColorSettings(tabColorService),
+    selectTabColorFromPalette(tabColorService),
+  );
 }
 
-// This method is called when your extension is deactivated
 export function deactivate() {}
